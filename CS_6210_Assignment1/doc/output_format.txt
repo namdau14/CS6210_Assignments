@@ -1,0 +1,64 @@
+================================================================================
+                   SCHEDULER: GRADED OUTPUT CHEAT SHEET
+================================================================================
+
+--- 1. BASIC SETUP RULES ---
+• Standard I/O: Add `setvbuf(stdout, NULL, _IOLBF, 0);` at start of main().
+• Line Format:  `TAG|field=value|field=value|...`
+• Output Rule:  Print each line using a single `printf` with `\n` at the end.
+• Formatting:   No spaces or `|` inside values. Field order doesn't matter.
+• Queue Entry:  `u<tid>:g<gid>:<cur>/<init>` (e.g., `u2:g0:50/100`).
+                Separate multiple entries with commas. Use `-` if empty.
+• Extra Fields: Unknown fields (e.g. `t=<usec>`) are ignored by the grader.
+• Other Output: You may print anything else - only tagged lines are parsed.
+
+--- 2. REQUIRED LOG LINES ---
+
+[1] Startup Configuration (Print ONCE at start)
+    Tag:     GT_ARGS|sched=<prio|credit>|lb=<0|1>|yield=<0|1>
+    Example: GT_ARGS|sched=credit|lb=1|yield=1
+
+[2] Credit Queue Dump (Print on refill, yield, load-balance, or periodic)
+    Tag:     GT_CQ|k=<cpu>|event=<refill|yield|lb|periodic>|active=<list>|expired=<list>
+    Example: GT_CQ|k=0|event=refill|active=u1:g0:100/100,u2:g0:50/50|expired=-
+    Rules:   • Must include at least 1 refill dump where every entry has cur == init.
+             • Must show credits deducted (cur < init) at least once.
+             • cur must NEVER be greater than init.
+             • Valid init credit values: {25, 50, 75, 100}.
+
+[3] Yield Event (Print on every gt_yield() call with -s 1 -y)
+    Tag:     GT_YIELD|k=<cpu>|u=<tid>|g=<gid>|before=<int>|used=<usec>|charged=<int>|after=<int>
+    Example: GT_YIELD|k=0|u=2|g=1|before=100|used=500|charged=25|after=75
+    Rules:   • Math must hold: after = before - charged
+             • A GT_CQ with event=yield must follow (other lines may interleave).
+
+[4] Migration Event (Print on every thread migration with -s 1 -lb)
+    Tag:     GT_LB|k=<cpu>|from=<cpu>|n=<count>|migrated=u<tid>:g<gid>[,...]
+    Example: GT_LB|k=1|from=0|n=1|migrated=u3:g2
+    Rules:   • Receiving CPU (k) != Source CPU (from).
+             • Count n >= 1.
+             • Followed by GT_CQ with event=lb on CPU k.
+             • A migrated thread must appear in a later GT_CQ dump of CPU k.
+
+[5] Exit Line (Print ONCE right before successful exit)
+    Tag:     GT_DONE|threads=128|sched=<prio|credit>|lb=<0|1>|yield=<0|1>
+    Example: GT_DONE|threads=128|sched=credit|lb=1|yield=1
+
+--- 3. REQUIRED CSV FILES ---
+
+1. Detailed_output.csv
+   • Rows: 1 header + 128 data rows (16 groups × 8 threads)
+   • Header: group_name,thread_number,cpu_time(us),wait_time(us),exec_time(us)
+   • Thread format: thread_number 0-7, group: c_<credit>_m_<size>
+
+2. Cummulative_output.csv
+   • Rows: 1 header + 16 data rows
+   • Header: group_name,mean_cpu_time,mean_wait_time,mean_exec_time
+
+--- 4. QUICK VERIFICATION COMMANDS ---
+
+./bin/matrix -s 1        | grep -c "GT_CQ|"     # Should be > 0
+./bin/matrix -s 1 -y     | grep -c "GT_YIELD|"  # Should be > 0
+./bin/matrix -s 1 -lb    | grep -c "GT_LB|"     # Should be > 0
+./bin/matrix -s 0        | grep -c "GT_DONE|"   # Must equal 1
+ls Detailed_output.csv Cummulative_output.csv   # Files must exist

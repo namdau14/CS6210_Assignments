@@ -1,0 +1,10 @@
+# Ubuntu 22.04 packages for building GTStore and gRPC: g++ 11, CMake 3.22.
+# The devcontainer and the autograder install exactly this list, then build
+# gRPC with install-grpc.sh.
+build-essential
+cmake
+pkg-config
+git
+ca-certificates
+zip
+unzip

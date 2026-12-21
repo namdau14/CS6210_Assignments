@@ -1,0 +1,36 @@
+#!/bin/bash
+# Usage: ./start_service --nodes N --rep K
+#
+# Starts the manager and N storage nodes, prints one line
+# "storage <server_id> <pid>" per storage node, then "ready" once the service
+# accepts requests, and stays in the foreground. See the Interface section of
+# doc/project_4_description.md.
+
+NODES=1
+REP=1
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --nodes) NODES="$2"; shift 2 ;;
+        --rep)   REP="$2";   shift 2 ;;
+        *) echo "usage: $0 --nodes N --rep K" >&2; exit 1 ;;
+    esac
+done
+
+cd "$(dirname "$0")"
+STORAGE_BASE_PORT=8561
+
+# TODO: pass the replication factor ($REP) and anything else your manager needs.
+./bin/manager --nodes "$NODES" --rep "$REP" &
+
+for (( i = 0; i < NODES; i++ )); do
+    # TODO: tell each storage node how to reach the manager / which port to use.
+    port=$((STORAGE_BASE_PORT + i))
+    ./bin/storage --port "$port" &
+    # TODO: print the server id your client reports for this node.
+    echo "storage localhost:$port $!"
+done
+
+# TODO: wait until the service really accepts requests.
+echo ready
+
+wait

@@ -1,0 +1,6 @@
+.DS_Store
+.vscode/settings.json
+gtstore/bin
+gtstore/build
+run_benchmark_tests.sh
+plot.py

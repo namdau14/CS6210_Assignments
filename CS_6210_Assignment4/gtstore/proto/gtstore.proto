@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package gtstore;
+
+enum Status {
+  OK = 0;          /* Operation Succeeded */
+  NOT_FOUND = 1;   /* Requested Key Not Found */
+  NOT_PRIMARY = 2; /* Requested Key Went to Non-Primary Server */
+}
+
+/* Empty Message */
+
+message Empty {}
+
+/* Message current membership to clients */
+
+message Membership {
+  uint32 K = 1;
+  repeated string live_nodes = 2;
+}
+
+/* Message of Storage Node's Identity */
+
+message NodeId {
+  string server_id = 1;
+}
+
+/* All gRPC calls that go from storage server to manager */
+
+service Manager {
+  rpc Register(NodeId) returns (Empty);
+  rpc Heartbeat(NodeId) returns (Empty);
+  rpc GetMembership(Empty) returns (Membership);
+}
+
+/* Message of a Put Request from client */
+
+message PutReq {
+  string key = 1;
+  repeated string value = 2;
+}
+
+/* Message of a Put Response */
+
+message PutResp {
+  Status status = 1;
+  string server_id = 2;
+}
+
+/* Message of a Get Request */
+
+message GetReq {
+  string key = 1;
+}
+
+/* Message of a Get Response */
+
+message GetResp {
+  Status status = 1;
+  repeated string value = 2;
+  string server_id = 3;
+}
+
+/* Message to Replicate Entries */
+
+message ReplicateReq {
+  string key = 1;
+  repeated string value = 2;
+  uint64 version = 3;
+}
+
+/* All gRPC calls that go to storage servers */
+
+service Storage {
+  rpc Put(PutReq) returns (PutResp);
+  rpc Get(GetReq) returns (GetResp);
+  rpc Replicate(ReplicateReq) returns (Empty);
+}

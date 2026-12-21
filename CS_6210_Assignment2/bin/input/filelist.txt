@@ -1,0 +1,5 @@
+bin/input/Huge.jpg
+bin/input/Large.txt
+bin/input/Medium.pdf
+bin/input/Small.jpg
+bin/input/Tiny.txt
